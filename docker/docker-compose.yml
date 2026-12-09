@@ -1,24 +1,46 @@
+# node-pdf-parser (t-app): PDF parser + OCR API (Fastify). Built and started on
+# the target EC2 (arm64) by docker/deploy.sh <uat|production>; the same file is
+# used for both, the differences live in docker/.env.<target>.
+#
+# Traffic: ALB (HTTPS) -> Traefik on the host (:80) -> node-pdf-parser:3000 by Host.
+# Other containers on the `web` network (e.g. spider-backend) can also call it
+# directly at http://node-pdf-parser:3000 without leaving the host.
+#
+# Compose variables (docker/.env.<target>, Jenkins managed file):
+#   PARSER_HOST         hostname Traefik routes here (required)
+#   PARSER_MEM_LIMIT    container memory limit (default 1g)
+
+name: node-pdf-parser
+
 services:
-  ocr-node-app:
-    networks:
-      - web
-    environment:
-      - TZ=Asia/Kuala_Lumpur
-    mem_limit: ${MEM_LIMIT}
+  node-pdf-parser:
+    image: ${PARSER_IMAGE:-node-pdf-parser:latest}
+    platform: linux/arm64
     build:
       context: ..
-      dockerfile: ./docker/Dockerfile
-    env_file:
-      - .env
-    container_name: ocr-node-app
-    # USE port as no subdomain for uat
-    ports:
-      - "6005:6005"
+      dockerfile: docker/Dockerfile
+      args:
+        APP_VERSION: ${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    init: true
+    networks:
+      web:
+        aliases:
+          - node-pdf-parser
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=web"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-node-pdf-parser}-web.rule=Host(`${PARSER_HOST:?PARSER_HOST is not set (docker/.env.<target>)}`)"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-node-pdf-parser}-web.entrypoints=web"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-node-pdf-parser}-web.service=${COMPOSE_PROJECT_NAME:-node-pdf-parser}-web"
+      - "traefik.http.services.${COMPOSE_PROJECT_NAME:-node-pdf-parser}-web.loadbalancer.server.port=3000"
+    mem_limit: ${PARSER_MEM_LIMIT:-1g}
+    stop_grace_period: 30s
     logging:
-      driver: "json-file"
+      driver: json-file
       options:
-        max-size: "5m"
-        max-file: "5"
+        max-size: "10m"
+        max-file: "3"
 
 networks:
   web:

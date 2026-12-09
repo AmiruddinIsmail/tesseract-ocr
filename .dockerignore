@@ -1,9 +1,16 @@
+# Build context is the repo root; the Dockerfile copies only package*.json,
+# tsconfig.json, src/ and the *.traineddata files.
 .git
-vendor
+.github
+.vscode
+.idea
 node_modules
-Dockerfile
-docker-compose.yml
-.dockerignore
-docker-compose.local.yml
-docker-compose.server.yml
-.gitignore
+dist
+coverage
+.nyc_output
+test
+docker
+*.log
+.env
+.env.*
+.DS_Store

@@ -63,3 +63,9 @@ test/types/index.js
 
 # compiled app
 dist
+
+# docker (compose vars come from Jenkins managed files)
+/docker/.env
+/docker/.env.*
+!/docker/.env.example
+/docker/.deployed-version
